@@ -873,19 +873,21 @@ footer { text-align: center; color: var(--muted); font-size: 0.8rem; padding: 20
   table.stacks thead tr::before { content: "Sort by"; font-size: 0.8rem; color: var(--muted); }
   table.stacks th { position: static; padding: 3px 10px; font-size: 0.8rem; border: 1px solid var(--border); border-radius: 999px; }
   table.stacks tbody tr { margin-bottom: 8px; padding: 6px 12px; border: 1px solid var(--border); border-radius: 8px; background: var(--surface); }
-  table.stacks td { display: flow-root; min-width: 0; max-width: none; padding: 4px 0 4px 7.5em; border: none; white-space: normal; }
+  /* rem, not em: the label (0.8rem) and the cell use different font sizes, so em widths would not line up */
+  table.stacks td { display: flow-root; min-width: 0; max-width: none; padding: 4px 0 4px 8rem; border: none; white-space: normal; }
   table.stacks td * { white-space: normal; max-width: 100%; } /* long badges wrap instead of widening the page */
   table.stacks td { overflow-wrap: anywhere; }
   table.stacks td + td { border-top: 1px dashed var(--border); }
   table.stacks td::before {
     content: attr(data-label);
     float: left;
-    width: 7em;
-    margin-left: -7.5em;
+    width: 7.5rem; /* wide enough for "Recommendation" on one line */
+    margin-left: -8rem;
     color: var(--muted);
     font-size: 0.8rem;
     font-weight: 600;
-    overflow-wrap: anywhere;
+    overflow-wrap: break-word; /* break between words; split a word only if it cannot fit, with a hyphen */
+    hyphens: auto;
   }
   table.stacks td:not([data-label]) { padding-left: 0; }
   table.stacks td:not([data-label])::before { content: none; }

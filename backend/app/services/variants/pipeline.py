@@ -820,7 +820,10 @@ def run_pipeline(variants, info, cancer, medications=(), clinical=None):
         resolve(passed)
     with tracking.span("3_variant_tiering", inputs={"variants": len(passed), "cancer_type": cancer["code"]}) as s:
         tiered, civic, oncokb = tier(passed, cancer, status)
-        tracking.set_outputs(s, {v["notation"]: v.get("tier") or "low priority" for v in passed})
+        # the tier and the rule that assigned it, so the trace explains each call
+        tracking.set_outputs(s, {v["notation"]: {"tier": v.get("tier") or "low priority",
+                                                 "reason": v.get("tier_reason") or v.get("reason")}
+                                 for v in passed})
     status["civic"]["version"] = releases["civic"].version
     source = f"VCF ({info.get('annotation') or 'Ensembl VEP'} annotation)" if info["format"] == "vcf" else "MAF"
     for v in tiered:
@@ -830,8 +833,13 @@ def run_pipeline(variants, info, cancer, medications=(), clinical=None):
     safety_block = {"medications": [], "interactions": [], "checked_drugs": 0, "warned_drugs": 0}
     if tiered:
         genes = sorted({v["gene"] for v in tiered})
-        with tracking.span("4_dgi_retrieval", inputs={"genes": genes}):
+        with tracking.span("4_dgi_retrieval", inputs={"genes": genes}) as s:
             interactions, mechanisms = gene_context(genes, status)
+            # the drugs each source links to each gene (an empty list: that source has no drug for the gene)
+            tracking.set_outputs(s, {gene: {
+                "DGIdb": list(dict.fromkeys(_display_name(i["drug"]) for i in interactions if i["gene"] == gene)),
+                "ChEMBL": list(dict.fromkeys(_display_name(m["drug"]) for m in mechanisms if m.get("gene") == gene)),
+            } for gene in genes})
         tiered_ids = {v["id"] for v in tiered}
         civic = [e for e in civic if set(e["variant_ids"]) & tiered_ids]
         oncokb = [t for t in oncokb if set(t["variant_ids"]) & tiered_ids]

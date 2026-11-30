@@ -13,7 +13,6 @@ LOGICAL = [("query_interactions", "genes", "hgnc_id"), ("query_interactions", "d
            ("drug_cyp_roles", "drugs", "chembl_id"), ("drug_cyp_roles", "genes", "hgnc_id"),
            ("query_drug_interactions", "drugs", "chembl_id")]
 
-
 def _type(column):
     name = type(column.type).__name__.lower()
     return {"string": "varchar", "text": "text", "integer": "int", "smallinteger": "smallint", "float": "float",
